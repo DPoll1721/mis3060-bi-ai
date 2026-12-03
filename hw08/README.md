@@ -1,6 +1,6 @@
 # HW8: Wildcat Capital Insights (multi-page Streamlit app)
 
-**Live app:** `TODO: paste the Streamlit Community Cloud URL here after deploying`
+**Live app:** https://wildcat-insights-dpollock.streamlit.app/
 
 My Assignment 7 Power BI report rebuilt as a multi-page Streamlit app on the Wildcat Capital Clean data, with advisor and client drill-downs, the KPI logic in a tested Python module, and a public deployment.
 

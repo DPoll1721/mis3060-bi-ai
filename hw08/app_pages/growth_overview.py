@@ -63,7 +63,7 @@ else:
                        **money_axis(min(0, change, g["net_flows"]), max(change, g["net_flows"]))),
             showlegend=False, margin=dict(t=60, b=10), height=420,
         )
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     def split_by(col, order):
         rows = []
@@ -106,7 +106,7 @@ else:
                                   title=dict(text="AUM change by client tier:<br>net flows vs market change", font_size=15))
             fig.update_traces(textposition="inside")
             fig.update_layout(legend=dict(orientation="h", y=-0.12, x=0), margin=dict(t=80, b=50), height=420)
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     # ---------- split by region (dollars, sorted, from zero)
     with right:
@@ -127,7 +127,7 @@ else:
                                  by_region[["Net flows", "Market change"]].clip(lower=0).sum(axis=1).max()),
                 legend=dict(orientation="h", y=-0.12, x=0), margin=dict(t=80, b=50), height=420,
             )
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 # ---------- AUM trend (balances summed across segments within a month only)
 trend = seg.groupby("month", as_index=False)["ending_aum"].sum()
@@ -144,7 +144,7 @@ fig.update_layout(
     yaxis=dict(range=[0, trend["ending_aum"].max() * 1.05], **money_axis(0, trend["ending_aum"].max())),
     showlegend=False, height=380,
 )
-st.plotly_chart(fig, width="stretch")
+st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 st.caption(
     "Market Change caveat: Market Change = (Ending AUM − Ending AUM LY) − Net Flows. It is the part of the year's "
