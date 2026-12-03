@@ -5,13 +5,14 @@ hw07/reports/kpi_reconciliation.csv (Power BI = pandas, all rows match).
 """
 import math
 
+import pandas as pd
 import pytest
 
 from wildcat import metrics as m
-from wildcat.data import build_monthly, load_tables
+from wildcat.data import build_monthly, client_snapshots, load_tables
 
 CENT = 0.01      # currency tolerance (same as Assignment 6)
-RATIO = 1e-4     # ratio / bps tolerance (same as Assignment 6)
+RATIO = 1e-9     # ratio / bps tolerance (tightened after the Claude Code review; was 1e-4)
 
 
 @pytest.fixture(scope="module")
@@ -105,3 +106,28 @@ def test_ice13_checkpoint5_segments(monthly):
     assert m.effective_fee_rate_bps(ne) == pytest.approx(46.2, abs=0.05)
     g22 = m.growth_split(monthly, 2022)
     assert g22["aum_yoy_pct"] == pytest.approx(-0.070, abs=0.0005)
+
+
+def test_client_alpha_card_excludes_suspect_returns():
+    """Client Explorer card (Claude Code review #1): same 1.45% as weighted_alpha, even with suspect rows passed in."""
+    snaps = client_snapshots(load_tables())
+    dec = snaps[snaps["month"] == "2024-12-01"]
+    assert dec["is_return_suspect"].sum() > 0                      # suspect rows really are in the input
+    assert m.client_weighted_alpha(dec) == pytest.approx(0.0144799468005643, abs=RATIO)
+
+
+def test_edge_cases_empty_and_zero():
+    """Empty slices and zero denominators return NaN, never an error or a fake zero."""
+    empty = build_monthly(load_tables()).iloc[0:0]
+    assert math.isnan(m.ending_aum(empty))
+    assert math.isnan(m.weighted_alpha(empty))
+    zero = pd.DataFrame({"fees": [10.0], "fee_basis": [0.0]})
+    assert math.isnan(m.effective_fee_rate_bps(zero))
+
+
+def test_alpha_signal_thresholds():
+    """Exactly +/-2.00 pts sits on the labeled side; NaN is n/a."""
+    assert m.alpha_signal(0.02) == "Outperforming"
+    assert m.alpha_signal(-0.02) == "Lagging"
+    assert m.alpha_signal(0.0199) == "In line"
+    assert m.alpha_signal(float("nan")) == "n/a"

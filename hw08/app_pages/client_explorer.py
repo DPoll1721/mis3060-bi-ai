@@ -37,8 +37,9 @@ st.caption(f"This page: risk profile {'all' if set(risk) == set(risk_all) else '
 c1, c2, c3 = st.columns(3)
 c1.metric("Clients shown", f"{len(view):,}")
 c2.metric("Their ending AUM", m.money(view["aum"].sum(), 2))
-w = (view["aum"] * view["active_alpha_ytd"]).sum() / view["aum"].sum()
-c3.metric("AUM-weighted YTD alpha", m.pct(w, 2), m.alpha_signal(w), delta_color="off")
+w = m.client_weighted_alpha(view)   # suspect returns always excluded, whatever the toggle says
+c3.metric("AUM-weighted YTD alpha", m.pct(w, 2), m.alpha_signal(w), delta_color="off",
+          help="Suspect returns are always excluded here; the toggle only changes the client list")
 
 # ---------- client list + download
 table = view.sort_values("aum", ascending=False)[[
@@ -92,4 +93,4 @@ fig.update_layout(
     title=f"{info['client_name']} finished {year} {abs(info['active_alpha_ytd']):.1%} {verdict} the benchmark",
     yaxis=dict(tickformat=".0%", zeroline=True), legend=dict(orientation="h", y=1.1), height=400,
 )
-st.plotly_chart(fig, width="stretch")
+st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})

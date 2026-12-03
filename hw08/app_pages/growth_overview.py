@@ -18,7 +18,7 @@ change = g["ending_aum"] - g["ending_aum_ly"]
 # ---------- insight title (computed from the data)
 if pd.isna(g["market_change"]):
     title = f"{year} is the first year in the data: Ending AUM was {m.money(g['ending_aum'])}"
-elif change > 0 and g["market_change"] > 0:
+elif change > 0 and 0 < g["market_change"] <= change:
     title = (f"{g['market_change'] / change:.0%} of {year} AUM growth came from existing assets, "
              f"not new money; net flows added {m.money(g['net_flows'])}")
 else:

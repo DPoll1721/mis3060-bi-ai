@@ -93,6 +93,12 @@ def weighted_alpha(df):
     return _div(last["alpha_num"].sum(), last["alpha_den"].sum())
 
 
+def client_weighted_alpha(clients):
+    """AUM-weighted YTD alpha over client rows = sum(aum x alpha) / sum(aum), suspect returns always excluded."""
+    ok = clients[(clients["is_return_suspect"] == 0) & clients["active_alpha_ytd"].notna()]
+    return _div((ok["aum"] * ok["active_alpha_ytd"]).sum(), ok["aum"].sum())
+
+
 def alpha_signal(alpha):
     """Outperforming if alpha >= +2.0 pts, Lagging if <= -2.0 pts, else In line (n/a if missing)."""
     if alpha is None or pd.isna(alpha):

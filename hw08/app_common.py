@@ -27,6 +27,7 @@ def sidebar_filters(monthly):
     st.sidebar.selectbox("Year", years, index=len(years) - 1, key="year")
     st.sidebar.multiselect("Client tier", TIERS, default=TIERS, key="tiers")
     st.sidebar.multiselect("Region", regions, default=regions, key="regions")
+    st.session_state["all_regions"] = regions   # so caption() needn't reload the data
 
 
 def filters():
@@ -45,8 +46,7 @@ def caption():
     """One line stating the active filters, so a screenshot can't be misread."""
     year, tiers, regions = filters()
     tier_txt = "all tiers" if set(tiers) == set(TIERS) else ", ".join(tiers) or "none"
-    all_regions = sorted(get_data()[0]["region"].unique())
-    region_txt = "all regions" if set(regions) == set(all_regions) else ", ".join(regions) or "none"
+    region_txt = "all regions" if set(regions) == set(st.session_state.get("all_regions", regions)) else ", ".join(regions) or "none"
     st.caption(f"Filters: **{year}** · {tier_txt} · {region_txt}")
 
 

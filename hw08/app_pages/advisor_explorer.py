@@ -33,10 +33,12 @@ for (adv_id, adv, region), part in seg.groupby(["advisor_id", "advisor", "region
         "Net flows ($M)": g["net_flows"] / 1e6,
         "Fee rate (bps)": rate,
         "Gap vs firm (bps)": gap,
-        "Flag": "▲ Above firm" if gap >= GAP_BPS else "▼ Below firm" if gap <= -GAP_BPS else "In line",
+        "Flag": ("n/a" if pd.isna(gap) else "▲ Above firm" if gap >= GAP_BPS
+                 else "▼ Below firm" if gap <= -GAP_BPS else "In line"),
     })
-card = pd.DataFrame(rows).sort_values("Ending AUM ($M)", ascending=False).reset_index(drop=True)
+card = pd.DataFrame(rows)
 require(not card.empty)
+card = card.sort_values("Ending AUM ($M)", ascending=False).reset_index(drop=True)
 
 top = card.iloc[0]
 insight_title(f"{top['Advisor']} manages the largest book: {m.money(top['Ending AUM ($M)'] * 1e6)} "
@@ -75,8 +77,9 @@ k1.metric("Ending AUM", m.money(ga["ending_aum"], 2),
           None if pd.isna(ga["aum_yoy_pct"]) else f"{ga['aum_yoy_pct']:+.1%} vs {year - 1}")
 k2.metric("Ending clients", f"{m.ending_clients(a_now):,}")
 k3.metric("Net flows", m.money(ga["net_flows"]))
-k4.metric("Fee rate", m.bps(m.effective_fee_rate_bps(a_now)),
-          f"{m.effective_fee_rate_bps(a_now) - firm_rate:+.1f} bps vs firm", delta_color="off")
+a_rate = m.effective_fee_rate_bps(a_now)
+k4.metric("Fee rate", m.bps(a_rate),
+          None if pd.isna(a_rate) else f"{a_rate - firm_rate:+.1f} bps vs firm", delta_color="off")
 k5.metric("AUM-weighted alpha", m.pct(alpha, 2), m.alpha_signal(alpha), delta_color="off",
           help="YTD alpha at the last month, weighted by AUM, suspect returns excluded")
 
@@ -93,7 +96,7 @@ with left:
     ])
     fig.update_layout(title=f"{adv}'s AUM over time ({year} highlighted)", showlegend=False, height=420,
                       yaxis=dict(range=[0, trend["ending_aum"].max() * 1.05], **money_axis(0, trend["ending_aum"].max())))
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 with right:
     s = snaps[(snaps["advisor"] == adv) & snaps["client_tier"].isin(tiers)]

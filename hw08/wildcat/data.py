@@ -1,6 +1,6 @@
 """Load the Wildcat Capital Clean CSVs and build the tables the app uses.
 
-No Streamlit code here: streamlit_app.py wraps these functions in @st.cache_data,
+No Streamlit code here: app_common.get_data() wraps these functions in @st.cache_data,
 so the raw facts are read once and the pages only ever see the aggregated tables.
 """
 from pathlib import Path

@@ -34,8 +34,10 @@
 - **What I used:** the draft on the About page, with an audit table tracing each number to its metric function and test.
 - **What I changed:** TODO (your edits to the wording)
 
-## Claude Code review of `hw08/` (Part F.2)
+## Prompt 5: Claude Code review of `hw08/` (Part F.2)
 
-TODO: run the review in Claude Code (prompt below), then copy the findings and your decisions into the table in `README.md`.
-
-> Review the hw08 folder: streamlit_app.py, app_common.py, app_pages/, wildcat/ and tests/. Check correctness of balances vs flows (AUM never summed across months, rates recomputed from sums), that loading is cached, that every page handles empty filter selections, that wildcat/metrics.py has no Streamlit code, and deployment readiness (relative paths, requirements.txt complete, data files committed, theme at the repo root). List problems with file and line numbers and explain each in plain English. Do not rewrite the files.
+- **Prompt:**
+  > Review the hw08 folder: streamlit_app.py, app_common.py, app_pages/, wildcat/ and tests/. Check correctness of balances vs flows (AUM never summed across months, rates recomputed from sums), that loading is cached, that every page handles empty filter selections, that wildcat/metrics.py has no Streamlit code, and deployment readiness (relative paths, requirements.txt complete, data files committed, theme at the repo root). List problems with file and line numbers and explain each in plain English. Do not rewrite the files.
+- **Result:** no wrong numbers on the current data; 11 findings plus test gaps. Full text in `claude/claude_code_review.md`.
+- **What I decided:** fix #1, #2, #3 (part), #5, #6, #10, #11 (part) and the test gaps; won't fix #4 (tested by hand, no error), #7 and #8 (match this data and the Assignment 6 DAX rule; listed as limitations), #9 (the totals tests already catch dropped rows). Decisions and reasons are in the README table. Claude (Claude app) made the code changes; I re-ran `pytest` (13 passed) and checked the app.
+- **Error Claude made, caught by the review:** the Client Explorer alpha card was computed inline instead of through the tested metrics module, so unticking "exclude suspect returns" let suspect rows into it (1.67% instead of the verified 1.45%), contradicting the About page. Fixed with `metrics.client_weighted_alpha()` and a new test.
