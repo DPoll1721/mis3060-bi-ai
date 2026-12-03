@@ -68,6 +68,15 @@ txns = txns.merge(tier_map, on="client_id", how="left", validate="many_to_one") 
            .merge(region_map, on="advisor_id", how="left", validate="many_to_one")
 REGIONS = sorted(dim_advisor["region"].dropna().unique())
 
+# Every fact row must find a tier and a region; an orphan key would count in the firm totals
+# but in no tier/region slice (Power BI would show it as "(Blank)").
+for name, df, cols in [("snapshot", snap, ["client_tier", "region"]),
+                       ("transactions", txns, ["client_tier", "region"]),
+                       ("fees", fees, ["client_tier"])]:
+    orphans = df[cols].isna().any(axis=1).sum()
+    if orphans:
+        sys.exit(f"{orphans} {name} rows have no {' or '.join(cols)} - check the keys before reconciling")
+
 
 # ---------------------------------------------------------------- filter helpers
 def window(start, end, tier=None, region=None):
@@ -272,22 +281,48 @@ if ok < n:
     print(recon.loc[~recon["match"]].to_string(index=False))
 
 # ---------------------------------------------------------------- extract check (Part D.3)
+# Compares all four extract columns, summed from the 2024 rows, at three levels:
+#   firm (all 15 rows), each tier (5 rows each), each region (3 rows each).
+# Net Flows / Market Change are compared to the reconciliation rows (already matched to Power BI);
+# the balances, which the reconciliation does not split by tier/region, are compared to the
+# same pandas measure functions. The extract is rounded to 2 decimals per row, so the tolerance
+# grows with the number of rows summed: 0.005 * n_rows + 0.01.
 ext = pd.read_csv(EXTRACT)
 ext = ext[ext["year"] == YEAR]
+COLS = [("ending_aum", "Ending AUM", ending_aum), ("ending_aum_ly", "Ending AUM LY", ending_aum_ly),
+        ("net_flows", "Net Flows", net_flows), ("market_change", "Market Change", market_change)]
+
+
+def reference(measure, fn, slice_key, w):
+    """Reconciliation (pandas) value if that row exists, otherwise the pandas measure itself."""
+    rv = recon.loc[(recon["measure"] == measure) & (recon["slice"] == slice_key), "pandas_value"]
+    return (float(rv.iloc[0]), "kpi_reconciliation.csv") if len(rv) else (fn(w), "pandas measure")
+
+
 checks = []
-for dim, values in [("client_tier", TIERS), ("region", REGIONS)]:
-    sums = ext.groupby(dim)[["net_flows", "market_change"]].sum()
-    for v in values:
-        for col, m in [("net_flows", "Net Flows"), ("market_change", "Market Change")]:
-            rv = recon.loc[(recon["measure"] == m) & (recon["slice"] == f"{YEAR}|{v}"), "pandas_value"]
-            rec_val = float(rv.iloc[0]) if len(rv) else np.nan
-            diff = abs(sums.loc[v, col] - rec_val)
-            checks.append({"dimension": dim, "member": v, "measure": m, "extract_sum": round(sums.loc[v, col], 2),
-                           "reconciliation_value": round(rec_val, 2), "abs_diff": round(diff, 4),
-                           "match": diff <= CURRENCY_TOL * 2})
+levels = [("firm", "all", ext, str(YEAR), year_window(YEAR))]
+levels += [("client_tier", t, ext[ext["client_tier"] == t], f"{YEAR}|{t}", year_window(YEAR, tier=t)) for t in TIERS]
+levels += [("region", r, ext[ext["region"] == r], f"{YEAR}|{r}", year_window(YEAR, region=r)) for r in REGIONS]
+for dim, member, rows, slice_key, w in levels:
+    tol = 0.005 * max(len(rows), 1) + 0.01
+    for col, measure, fn in COLS:
+        ext_sum = rows[col].sum(min_count=1)            # blank stays blank instead of becoming 0
+        ref_val, source = reference(measure, fn, slice_key, w)
+        if pd.isna(ext_sum) and pd.isna(ref_val):
+            diff, row_ok = 0.0, True
+        elif pd.isna(ext_sum) or pd.isna(ref_val):     # missing rows or a blank on one side only
+            diff, row_ok = np.nan, False
+        else:
+            diff = abs(ext_sum - ref_val)
+            row_ok = diff <= tol
+        checks.append({"dimension": dim, "member": member, "measure": measure, "rows_summed": len(rows),
+                       "extract_sum": round(ext_sum, 2) if pd.notna(ext_sum) else np.nan,
+                       "reference_value": round(ref_val, 2) if pd.notna(ref_val) else np.nan,
+                       "reference_source": source, "abs_diff": round(diff, 4) if pd.notna(diff) else np.nan,
+                       "tolerance": tol, "match": row_ok})
 chk = pd.DataFrame(checks)
 chk_ok = int(chk["match"].sum())
-print(f"\nExtract check: {chk_ok}/{len(chk)} tier/region rows of growth_extract.csv (2024) match kpi_reconciliation.csv")
+print(f"\nExtract check: {chk_ok}/{len(chk)} rows match (firm, 3 tiers, 5 regions x 4 columns of growth_extract.csv, {YEAR})")
 if chk_ok < len(chk):
     print(chk.loc[~chk["match"]].to_string(index=False))
 chk.to_csv(HW7 / "reports" / "extract_check.csv", index=False)

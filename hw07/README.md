@@ -2,7 +2,7 @@
 
 **Business question:** Where did 2024 AUM growth come from, markets or new money, and which client segments and regions drove it?
 
-**Answer in one line:** AUM grew 19.6% (+$2.08B) in 2024. About 96% of that ($2.01B) was market change, and net new money added only $78M (0.73% organic growth), mostly from Retail clients.
+**Answer in one line:** AUM grew 19.6% (+$2.08B) in 2024. About 96% of that ($2.01B) came from growth on existing assets (market change), and net flows added only $78M (0.73% organic growth), mostly from Retail clients.
 
 ## Structure
 
@@ -28,11 +28,12 @@ hw07/
 │   ├── powerbi_values.csv           37 values read from Power BI in DAX query view
 │   ├── powerbi_values_query.dax     the DAX query used to read them
 │   ├── kpi_reconciliation.csv       Power BI vs pandas, same columns and tolerance as Assignment 6
-│   └── extract_check.csv            extract vs reconciliation, by tier and by region
+│   └── extract_check.csv            extract vs reference values: firm, tier and region, 4 columns
 └── claude/
     ├── claude_code_review_extract.md    raw Claude Code review of 00_make_extract.py
     ├── claude_code_review_reconcile.md  raw Claude Code review of 01_reconcile_kpis.py
-    ├── design_critique.md               Part E
+    ├── design_critique.md               Part E (decisions, wrong claim, before/after)
+    ├── design_critique_raw.md           Claude's unedited critique
     └── before.png, after.png
 ```
 
@@ -48,7 +49,7 @@ python hw07\scripts\01_reconcile_kpis.py
 
 Both scripts read the Clean CSVs in `hw05/data`, the same source files as the Assignment 6 script. `01_reconcile_kpis.py` also reads `reports/powerbi_values.csv`. It exits with an error if any KPI or extract row fails to match.
 
-**Current result:** 37 of 37 KPIs match, and the extract check passes 16 of 16 rows.
+**Current result:** 37 of 37 KPIs match, and the extract check passes 36 of 36 comparisons.
 
 ## Claude Code review findings
 
@@ -71,17 +72,39 @@ The output CSV was byte-for-byte identical before and after the changes.
 
 ### `scripts/01_reconcile_kpis.py`
 
-*To be completed after the Claude Code review: paste the raw output into `claude/claude_code_review_reconcile.md` and summarize the findings and my decisions here.*
+Raw output is in `claude/claude_code_review_reconcile.md`. Claude Code confirmed that the 37 KPI rows and the extract rows really do match, and that each pandas function matches its DAX measure. Its point was that some checks proved less than they appeared to. Its findings, and what I did about each:
+
+| # | Finding | Severity | Decision |
+|---|---|---|---|
+| 1 | The region rows can't tell the fact row's advisor from the client's own advisor. In this data they never differ (0 of 129,547 snapshot rows and 0 of 298,572 transactions), so the region checks would pass with either join. | High (test gap) | **Changed (documentation):** see the caveat under the extract check below. Region coming from the fact row's `advisor_id` is backed by the model's relationships (Assignment 6 model notes), not by this reconciliation. |
+| 2 | `Net Flow Share` (8 reconciled rows, 3 summary claims) had no DAX written down anywhere in the repo | High (can't be verified) | **Changed:** its DAX (and `Market Change Share`) is now in `design_plan.md` section 5. |
+| 3 | The extract check's 0.02 tolerance could fail on 2-decimal rounding alone when summing 5 region rows into a tier | Medium | **Changed:** the tolerance is now 0.005 × rows summed + 0.01. |
+| 4 | The extract check covered only Net Flows and Market Change, by tier and region. The README's firm-total table was not tested by any script. | Medium | **Changed:** the check now compares all four columns (`ending_aum`, `ending_aum_ly`, `net_flows`, `market_change`) at the firm, tier and region level, 36 comparisons. |
+| 5 | Fragile blank handling: `groupby().sum()` turns blanks into 0, and a missing tier or region would crash | Medium (not hit) | **Changed** as part of the rewrite: sums use `min_count=1` so a blank stays blank, and a blank on one side is reported as a mismatch. |
+| 6 | No check for orphan keys (a fact row with no tier or region) | Low–Medium | **Changed:** the script now stops if any snapshot, transaction or fee row has no tier, or any snapshot or transaction row has no region. Same guard as `00_make_extract.py`. |
+| 7 | `Ending Clients` drops blank-AUM rows before counting; the DAX counts every row on the last date | Low (not hit) | Not changed; noted. The data has 0 blank-AUM rows. |
+| 8 | Nits: fees have no region; duplicate function calls; 15-digit text precision from DAX `& ""`; US decimal point assumed; Ending Clients uses the currency tolerance | Nit | Not changed. None affects the current scope, and the tolerance holds at this scale. |
+
+**Bug I found while making these fixes:** the new extract-check loop reused the variable name `ok`, which overwrote the KPI match count. The script printed all matches but still exited with an error. I renamed it to `row_ok`, and the script now exits cleanly.
+
+After the changes, `kpi_reconciliation.csv` is byte-for-byte unchanged (37/37), and the extract check passes 36/36.
 
 ## Extract check (Part D.3)
 
-I summed the 2024 rows of `data/growth_extract.csv` to each client tier and each region and compared them with the tier and region rows of `reports/kpi_reconciliation.csv`. That covers Net Flows and Market Change for 3 tiers and 5 regions, 16 comparisons in all.
+`01_reconcile_kpis.py` sums the 2024 rows of `data/growth_extract.csv` to the firm, to each client tier and to each region. It compares all four columns with the reference values:
+- Net Flows and Market Change are compared with the tier and region rows of `reports/kpi_reconciliation.csv`, which already match Power BI.
+- Ending AUM, Ending AUM LY and the firm totals are compared with the same pandas measures and the firm-level reconciliation rows.
 
-**Result:** 16 of 16 match, with a difference of $0.00 for each. The detail is in `reports/extract_check.csv`. The 2024 extract also adds up to the firm-level cards:
+That is 36 comparisons, with a tolerance of 0.005 × rows summed + 0.01 to allow for the CSV's 2-decimal rounding.
+
+**Result:** 36 of 36 match, with a difference of $0.00 for each. The detail is in `reports/extract_check.csv`. The firm-level totals:
 
 | | Ending AUM | Ending AUM LY | Net Flows | Market Change |
 |---|---:|---:|---:|---:|
 | Sum of 2024 extract rows | $12,729,572,078.86 | $10,644,971,737.00 | $77,513,055.26 | $2,007,087,286.60 |
+| Power BI card (`kpi_reconciliation.csv`) | $12,729,572,078.86 | $10,644,971,737.00 | $77,513,055.26 | $2,007,087,286.60 |
+
+**Caveat on the region rows:** in this data, a fact row's advisor is always the client's own advisor, and no client changed region between Dec 2023 and Dec 2024. So the region rows would match whether region came from the fact row (as in the model) or from `dim_client`. They show that the regional split reconciles, not which join produced it. The join itself is set by the model relationships `fact_portfolio_snapshot[advisor_id]` → `dim_advisor` and `fact_transactions[advisor_id]` → `dim_advisor`.
 
 ## Filter audit (Part D.4)
 
@@ -131,6 +154,9 @@ Checked in the saved report definition and in the Power BI filter pane.
   - entered the measure definitions in Power BI Desktop
   - drafted `00_make_extract.py`, `01_reconcile_kpis.py`, the data README, the prototypes, the wireframes and the design plan
   - generated the report pages
+  - drafted the executive summary from the verified KPI values (Part F), which I then edited
+  - wrote up the critique log from my accept / adapt / reject decisions
+  - helped refine the wording of my revised Page 1 title
 
   I reviewed and approved the design choices.
 - **Claude Code (desktop app, Code mode):** reviewed both scripts.

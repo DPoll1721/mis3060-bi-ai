@@ -93,6 +93,66 @@ RETURN
     IF ( NOT ISBLANK ( AumLY ), ( [Ending AUM] - AumLY ) - [Net Flows] )
 ```
 
+**Share measures behind the 100% stacked bar and the insight title.** These are recorded here so they can be checked against the reconciliation (Claude Code review of `01_reconcile_kpis.py`, finding 2):
+
+```DAX
+Net Flow Share =
+IF ( NOT ISBLANK ( [Market Change] ), DIVIDE ( [Net Flows], [Market Change] + [Net Flows] ) )
+
+Market Change Share =
+IF ( NOT ISBLANK ( [Market Change] ), DIVIDE ( [Market Change], [Market Change] + [Net Flows] ) )
+```
+
+`[Market Change] + [Net Flows]` equals `[Ending AUM] - [Ending AUM LY]`, the year's total AUM change. `DIVIDE` returns blank when that change is 0. Both measures are blank in the first year, when there is no prior-year balance. In a year when total AUM falls (e.g., 2022), the shares can go below 0% or above 100%, so the 100% bar is meaningful only for growth years. 2024 is a growth year.
+
 ## 6. Claude-assisted formatting measure
 
-*To be completed after Page 1 is built: Claude's draft, my final DAX, and what I changed and why.*
+The formatting measure is `Page 1 Title`, a **dynamic insight title**. It is a text measure shown in a card at the top of Page 1 and is also used as that card's alt text. It recomputes from the year and risk-profile slicers, so the headline is always true for the current selection. The page also has dynamic chart titles (`Title Waterfall`, `Title Tier`, `Title Region`) and dynamic alt text (`Alt …` measures), built the same way.
+
+### Claude's draft
+
+```DAX
+Page 1 Title =
+VAR y = SELECTEDVALUE ( dim_date[year] )
+VAR mc = [Market Change]
+VAR nf = [Net Flows]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( y ) || ISBLANK ( mc ), "Where AUM growth came from - select one year from 2021 to 2024",
+        mc >= 0, "Markets drove " & FORMAT ( [Market Change Share], "0%" ) & " of " & y & " AUM growth; net new money added " & FORMAT ( nf / 1e6, "$#,0" ) & "M",
+        "Markets cut " & y & " AUM by " & FORMAT ( -mc / 1e6, "$#,0" ) & "M; net new money added " & FORMAT ( nf / 1e6, "$#,0" ) & "M"
+    )
+```
+
+For 2024, the draft displayed: *"Markets drove 96% of 2024 AUM growth; net new money added $78M."*
+
+### My final DAX
+
+```DAX
+Page 1 Title =
+VAR y = SELECTEDVALUE ( dim_date[year] )
+VAR mc = [Market Change]
+VAR nf = [Net Flows]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( y ) || ISBLANK ( mc ), "Where AUM growth came from - select one year from 2021 to 2024",
+        mc >= 0, FORMAT ( [Market Change Share], "0%" ) & " of " & y & " AUM growth came from existing assets, not new money; net flows added just " & FORMAT ( nf / 1e6, "$#,0" ) & "M",
+        "Markets cut " & y & " AUM by " & FORMAT ( -mc / 1e6, "$#,0" ) & "M; net new money added " & FORMAT ( nf / 1e6, "$#,0" ) & "M"
+    )
+```
+
+For 2024, the final displays: *"96% of 2024 AUM growth came from existing assets, not new money; net flows added just $78M."*
+
+### What I changed and why
+
+1. **Reframed "markets" as "existing assets."** The draft said "Markets drove 96%," which is a technical way to describe a residual measure. What I wanted the managing director to understand is that the growth came from money clients *already had* with the firm, not from new money coming in. I first wrote this as "markets are old, historic money," then refined the wording with Claude, because "markets" are not money: Market Change is the growth on existing balances (returns plus fees and other effects). "Existing assets" says that accurately in plain language.
+2. **Led with the number.** The 96% opens the title, so the headline reads in a glance.
+3. **Matched the card labels and signaled the size.** I changed "net new money" to "net flows" to match the Net flows card directly below, and added "just" so the reader knows $78M is small next to $2.08B of growth.
+4. **Kept the measure dynamic.** The year, the 96% and the $78M are still computed, so the title stays correct for any year. The first and third branches (no single year selected; a year when markets fell) are unchanged from the draft.
+5. **Changed the card's font from 22 pt to 17 pt.** The longer sentence was cut off at 22 pt; at 17 pt the whole title fits on one line.
+
+I checked that the final title's numbers match `reports/kpi_reconciliation.csv`: Market Change Share 96.3% (from Market Change $2,007,087,287 ÷ AUM change $2,084,600,342) and Net Flows $77,513,055.
+
+**Mistake I made while editing:** in one intermediate edit I accidentally deleted the `mc >= 0,` condition, which broke the `SWITCH` order. I restored it before saving.

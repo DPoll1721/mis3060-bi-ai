@@ -1,17 +1,37 @@
-dimension,member,measure,extract_sum,reconciliation_value,abs_diff,match
-client_tier,HNW,Net Flows,25227406.26,25227406.26,0.0,True
-client_tier,HNW,Market Change,393139597.65,393139597.65,0.0,True
-client_tier,Retail,Net Flows,44184047.61,44184047.61,0.0,True
-client_tier,Retail,Market Change,41472801.61,41472801.61,0.0,True
-client_tier,UHNW,Net Flows,8101601.39,8101601.39,0.0,True
-client_tier,UHNW,Market Change,1572474887.34,1572474887.34,0.0,True
-region,Mid-Atlantic,Net Flows,22187226.96,22187226.96,0.0,True
-region,Mid-Atlantic,Market Change,598795967.58,598795967.58,0.0,True
-region,Midwest,Net Flows,1799229.7,1799229.7,0.0,True
-region,Midwest,Market Change,58661621.61,58661621.61,0.0,True
-region,Northeast,Net Flows,32200393.44,32200393.44,0.0,True
-region,Northeast,Market Change,703081496.1,703081496.1,0.0,True
-region,Southeast,Net Flows,16770096.18,16770096.18,0.0,True
-region,Southeast,Market Change,479273300.29,479273300.29,0.0,True
-region,West,Net Flows,4556108.98,4556108.98,0.0,True
-region,West,Market Change,167274901.02,167274901.02,0.0,True
+dimension,member,measure,rows_summed,extract_sum,reference_value,reference_source,abs_diff,tolerance,match
+firm,all,Ending AUM,15,12729572078.86,12729572078.86,kpi_reconciliation.csv,0.0,0.08499999999999999,True
+firm,all,Ending AUM LY,15,10644971737.0,10644971737.0,kpi_reconciliation.csv,0.0,0.08499999999999999,True
+firm,all,Net Flows,15,77513055.26,77513055.26,kpi_reconciliation.csv,0.0,0.08499999999999999,True
+firm,all,Market Change,15,2007087286.6,2007087286.6,kpi_reconciliation.csv,0.0,0.08499999999999999,True
+client_tier,HNW,Ending AUM,5,2548521154.33,2548521154.33,pandas measure,0.0,0.035,True
+client_tier,HNW,Ending AUM LY,5,2130154150.42,2130154150.42,pandas measure,0.0,0.035,True
+client_tier,HNW,Net Flows,5,25227406.26,25227406.26,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,HNW,Market Change,5,393139597.65,393139597.65,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,Retail,Ending AUM,5,533452497.89,533452497.89,pandas measure,0.0,0.035,True
+client_tier,Retail,Ending AUM LY,5,447795648.67,447795648.67,pandas measure,0.0,0.035,True
+client_tier,Retail,Net Flows,5,44184047.61,44184047.61,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,Retail,Market Change,5,41472801.61,41472801.61,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,UHNW,Ending AUM,5,9647598426.64,9647598426.64,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,UHNW,Ending AUM LY,5,8067021937.91,8067021937.91,pandas measure,0.0,0.035,True
+client_tier,UHNW,Net Flows,5,8101601.39,8101601.39,kpi_reconciliation.csv,0.0,0.035,True
+client_tier,UHNW,Market Change,5,1572474887.34,1572474887.34,kpi_reconciliation.csv,0.0,0.035,True
+region,Mid-Atlantic,Ending AUM,3,3763923872.0,3763923872.0,pandas measure,0.0,0.025,True
+region,Mid-Atlantic,Ending AUM LY,3,3142940677.46,3142940677.46,pandas measure,0.0,0.025,True
+region,Mid-Atlantic,Net Flows,3,22187226.96,22187226.96,kpi_reconciliation.csv,0.0,0.025,True
+region,Mid-Atlantic,Market Change,3,598795967.58,598795967.58,kpi_reconciliation.csv,0.0,0.025,True
+region,Midwest,Ending AUM,3,355799580.84,355799580.84,pandas measure,0.0,0.025,True
+region,Midwest,Ending AUM LY,3,295338729.53,295338729.53,pandas measure,0.0,0.025,True
+region,Midwest,Net Flows,3,1799229.7,1799229.7,kpi_reconciliation.csv,0.0,0.025,True
+region,Midwest,Market Change,3,58661621.61,58661621.61,kpi_reconciliation.csv,0.0,0.025,True
+region,Northeast,Ending AUM,3,4530738631.38,4530738631.38,pandas measure,0.0,0.025,True
+region,Northeast,Ending AUM LY,3,3795456741.84,3795456741.84,pandas measure,0.0,0.025,True
+region,Northeast,Net Flows,3,32200393.44,32200393.44,kpi_reconciliation.csv,0.0,0.025,True
+region,Northeast,Market Change,3,703081496.1,703081496.1,kpi_reconciliation.csv,0.0,0.025,True
+region,Southeast,Ending AUM,3,3064446334.69,3064446334.69,pandas measure,0.0,0.025,True
+region,Southeast,Ending AUM LY,3,2568402938.22,2568402938.22,pandas measure,0.0,0.025,True
+region,Southeast,Net Flows,3,16770096.18,16770096.18,kpi_reconciliation.csv,0.0,0.025,True
+region,Southeast,Market Change,3,479273300.29,479273300.29,kpi_reconciliation.csv,0.0,0.025,True
+region,West,Ending AUM,3,1014663659.95,1014663659.95,pandas measure,0.0,0.025,True
+region,West,Ending AUM LY,3,842832649.95,842832649.95,pandas measure,0.0,0.025,True
+region,West,Net Flows,3,4556108.98,4556108.98,kpi_reconciliation.csv,0.0,0.025,True
+region,West,Market Change,3,167274901.02,167274901.02,kpi_reconciliation.csv,0.0,0.025,True
