@@ -56,8 +56,7 @@ while **net flows added only $77.5M**, an organic growth rate of **0.73%**. New 
 which brought in $44.2M (57% of firm net flows) and grew 9.9% organically, even though it holds about 4% of AUM.
 UHNW clients hold three quarters of assets but grew almost entirely through markets (0.1% organic).
 Pricing is steady at **45.5 bps** on billed assets. Client portfolios beat their benchmarks by **1.45%** on an
-AUM-weighted basis, which is "In line"; only Retail is "Outperforming" (+2.40%). The priority for 2025 is
-turning strong market returns into new money, especially from HNW and UHNW relationships.
+AUM-weighted basis, which is "In line"; only Retail is "Outperforming" (+2.40%). Evidently, the firm needs to focus on converting market performance into new business, particularly from high-net-worth clients.
 """)
 
 st.subheader("Audit table")
