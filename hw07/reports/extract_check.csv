@@ -1,0 +1,17 @@
+dimension,member,measure,extract_sum,reconciliation_value,abs_diff,match
+client_tier,HNW,Net Flows,25227406.26,25227406.26,0.0,True
+client_tier,HNW,Market Change,393139597.65,393139597.65,0.0,True
+client_tier,Retail,Net Flows,44184047.61,44184047.61,0.0,True
+client_tier,Retail,Market Change,41472801.61,41472801.61,0.0,True
+client_tier,UHNW,Net Flows,8101601.39,8101601.39,0.0,True
+client_tier,UHNW,Market Change,1572474887.34,1572474887.34,0.0,True
+region,Mid-Atlantic,Net Flows,22187226.96,22187226.96,0.0,True
+region,Mid-Atlantic,Market Change,598795967.58,598795967.58,0.0,True
+region,Midwest,Net Flows,1799229.7,1799229.7,0.0,True
+region,Midwest,Market Change,58661621.61,58661621.61,0.0,True
+region,Northeast,Net Flows,32200393.44,32200393.44,0.0,True
+region,Northeast,Market Change,703081496.1,703081496.1,0.0,True
+region,Southeast,Net Flows,16770096.18,16770096.18,0.0,True
+region,Southeast,Market Change,479273300.29,479273300.29,0.0,True
+region,West,Net Flows,4556108.98,4556108.98,0.0,True
+region,West,Market Change,167274901.02,167274901.02,0.0,True
